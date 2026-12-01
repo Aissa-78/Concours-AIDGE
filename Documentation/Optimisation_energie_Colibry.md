@@ -20,6 +20,17 @@ L’export Colibry produit le modèle `0x6917`, 50 496 octets de configuration e
 | 10 | 0,553 mW |
 | 15 | 0,830 mW |
 
+## Comparaison sur la ColibryNPU
+
+Le modèle `0x6917` a été chargé en SRAM. Les 115 entrées et les 115 sorties de la carte ont passé les contrôles CRC de transfert. Les sorties de la carte et du CPU ont été décodées par le même évaluateur.
+
+| Sur les mêmes 115 images | Vrais positifs | Faux positifs | Faux négatifs | F1 |
+|---|---:|---:|---:|---:|
+| Aidge CPU INT8 | 59 | 2 | 15 | 87,41 % |
+| Colibry NPU INT8 | 59 | 3 | 15 | 86,76 % |
+
+Le nombre de rectangles est le même sur 112 images sur 115. La durée du calcul seul est de 25,53 ms à 40 MHz, sur un essai de chronométrage séparé de trois entrées. La Flash n’a pas été modifiée.
+
 ## Profils de firmware
 
 Les profils distincts ont été compilés pour EvalboardTiny et les segments ont été vérifiés dans la SRAM. Le firmware de démonstration précédent a été sauvegardé. Les versions d’essai conservent la caméra monochrome, son orientation et la calibration de porte.
@@ -30,11 +41,23 @@ Les profils distincts ont été compilés pour EvalboardTiny et les segments ont
 
 Sur ordinateur, 32 scénarios synthétiques de suivi ont passé les assertions aux quatre cadences. Ils couvrent l’immobilité, une entrée, une sortie et deux passages simultanés en sens opposés avec des rectangles connus. La capacité de la caméra et du réseau à détecter de vraies personnes reste à mesurer avec ces profils.
 
-## Mesures à effectuer sur carte
+## Cadence mesurée avec la caméra embarquée
 
-1. Charger la version d’essai en SRAM. Comparer les sorties NPU aux sorties INT8 CPU sur les mêmes images avec le même décodage. Relever le F1, les écarts de logits et la latence.
-2. Mesurer la cadence de capture et d’inférence via les compteurs embarqués. Relever le nombre de passages attendus et observés pour chaque sens, y compris les duos. Tester à paramètres identiques puis changer une optimisation à la fois.
-3. Mesurer la consommation au point d’alimentation prévu par le guide du kit, sur la carte et sa caméra, avec une seule source d’alimentation. Utiliser des fenêtres comparables de repos, de passages et de charge mixte. Calculer la puissance moyenne à partir de la tension et du courant, en précisant l’incertitude de mesure. Le mode de mesure désactive l’aperçu et la LED de comptage.
-4. Retenir un profil qui respecte la cible de puissance et donne des résultats fiables sur les passages. La cible de 5 mW nécessite une mesure électrique du système complet.
+Le test enchaîne les quatre réglages avec un seul chargement SRAM. Les cadences sont calculées en rapprochant les compteurs d’images et d’inférences des temps de réception de la télémétrie. Chaque phase publiée couvre environ quatre à six secondes après transition.
+
+| Cadence demandée | Capture réelle | Inférences réelles en continu |
+|---:|---:|---:|
+| 2 FPS | 1,96 FPS | 1,96/s |
+| 5 FPS | 4,90 FPS | 4,90/s |
+| 10 FPS | 9,80 FPS | 9,80/s |
+| 15 FPS | 14,71 FPS | 14,71/s |
+
+Le traitement depuis l’image reçue jusqu’au résultat de comptage prend environ 27,61 ms en continu, hors acquisition et transmission UART. Lors du premier essai mouvement, le chargeur d’images de la NPU attendait une nouvelle inférence après une image ignorée. La variante suivante réarme le chargeur explicitement dans ce cas. Son évaluation sur la carte reste à effectuer.
+
+## Validation du comptage et de la puissance
+
+- Relever les passages attendus et observés pour chaque sens, y compris les duos. Tester à paramètres identiques puis changer une optimisation à la fois.
+- Mesurer la carte et sa caméra avec un shunt série et un oscilloscope. Mesurer simultanément la chute de tension sur le shunt et la tension aux bornes de la carte. Calculer le courant par la loi d’Ohm et intégrer la puissance sur des fenêtres comparables de repos, de passages et de charge mixte.
+- La cible de 5 mW nécessite une mesure électrique du système complet avec une marge compatible avec l’incertitude. La cadence élevée démontrée et l’estimation NPU ne suffisent pas à retenir un profil.
 
 [Aidge PTQ](https://eclipse.dev/aidge/source/Tutorial/ptq.html) · [Nordic PPK2 en mode source](https://docs.nordicsemi.com/r/bundle/ug_ppk2/page/ug/ppk/measure_current_source_meter.html)
