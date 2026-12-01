@@ -42,6 +42,12 @@ récupèrent via le partage privé et le portail ASYGN.
   
 ## État actuel
 
+### Mise à jour du 1er décembre 2026
+
+Le modèle de référence gris 160 × 120 atteint **87,41 % de F1 en INT8 sur Aidge CPU** sur 115 images, contre 85,71 % en FP32. Le bitstream Colibry `0x6917` a été reproduit à l’identique. Le compilateur estime 55,3 µJ par inférence à 0,8 V.
+
+Les profils de cadence, de déclenchement sur mouvement et de veille ont été compilés. La validation de la cible de **5 mW** nécessite une mesure électrique de la carte et de la caméra en fonctionnement. Le [bilan et le protocole d’optimisation Colibry](Documentation/Optimisation_energie_Colibry.md) détaillent les résultats et les essais restants.
+
 ### Mise à jour du 26 novembre 2026
 
 Le détecteur de référence `FlowSense_miroir_lumiere_v1.onnx` travaille en gris
