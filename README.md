@@ -29,6 +29,7 @@ récupèrent via le partage privé et le portail ASYGN.
 
 ## Documents du dépôt
 
+- [Gestion de projet FlowSense (Gantt et registre des risques)](Documentation/Gestion_de_projet_FlowSense.md)
 - Vidéo explicative du projet : https://youtu.be/_fUpL8oQr6g
 - [Fiche projet FlowSense](Documentation/Fiche_projet_FlowSense.docx)
 - [Guide pour entraîner le détecteur](Documentation/Guide_entrainement_FlowSense.md)
