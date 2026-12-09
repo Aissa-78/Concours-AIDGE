@@ -30,7 +30,7 @@ personnes.
 Sur **Windows**, ouvrez Ubuntu/WSL2 et extrayez le ZIP dans votre copie
 Linux du dépôt. Sur **Linux natif**, utilisez le même environnement
 d’entraînement. Installez-le en suivant le
-[guide Windows et Linux](../Documentation/Windows_Linux_complet.md).
+[guide Windows et Linux](../Documentation/Demarrage/Windows_Linux_complet.md).
 
 À la racine du dépôt sous Linux ou WSL2 :
 
@@ -63,7 +63,7 @@ Les résultats sont écrits dans `aidge/`. Pour refaire un essai, gardez
 vos résultats et repartez d’une extraction propre.
 
 Pour tester le détecteur **sur une image dans Windows natif**, suivez
-[le test OpenCV](../Documentation/Windows_Linux_complet.md#tester-notre-détecteur-onnx).
+[le test OpenCV](../Documentation/Demarrage/Windows_Linux_complet.md#tester-notre-détecteur-onnx).
 Ce mode fonctionne à partir du fichier ONNX livré dans le dépôt.
 
 ## Sous-ensemble initial : Wake Vision

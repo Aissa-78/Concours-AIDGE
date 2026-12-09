@@ -1,4 +1,4 @@
-"""Exécute les versions Aidge FP32 et INT8 pour compare_tiny_heatmap_int8.py.
+"""Exécute les versions Aidge FP32 et INT8 pour a_verifier/scripts/compare_tiny_heatmap_int8.py.
 
 Ce worker utilise l'environnement Aidge, sans importer PyTorch ni OpenCV.
 Il teste le graphe quantifié sur CPU ; il n'exécute pas le bitstream Colibry.

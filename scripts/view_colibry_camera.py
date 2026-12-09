@@ -37,7 +37,7 @@ def main():
     root = Path(__file__).absolute().parent.parent
     sdk = root / '.local/colibry_sdk'
     if not (sdk / 'riscv_runtime/tools/colibry_interfaces').is_dir():
-        raise SystemExit('SDK privé absent : placer le SDK ASYGN dans .local/colibry_sdk. Voir Documentation/Windows_Linux_complet.md.')
+        raise SystemExit('SDK privé absent : placer le SDK ASYGN dans .local/colibry_sdk. Voir Documentation/Demarrage/Windows_Linux_complet.md.')
     firmware = args.firmware_dir or root / '.local/colibry_camera'
     if args.firmware_dir is None and not (firmware / 'demo.bin').is_file():
         firmware = root / '.local/colibry_examples/camera_mac/build'
