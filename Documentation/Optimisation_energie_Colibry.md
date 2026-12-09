@@ -1,5 +1,7 @@
 # Validation énergétique de FlowSense sur Colibry
 
+Mise à jour du 9 décembre 2026
+
 ## Référence du 1er décembre 2026
 
 Le modèle de référence reçoit une image de 160 × 120 pixels en niveaux de gris. La quantification Aidge PTQ INT8 est calibrée sur 64 images du lot d’entraînement. Les évaluations CPU utilisent une confiance de 0,35 et un seuil de correspondance IoU de 0,50.
@@ -52,7 +54,7 @@ Le test enchaîne les quatre réglages avec un seul chargement SRAM. Les cadence
 | 10 FPS | 9,80 FPS | 9,80/s |
 | 15 FPS | 14,71 FPS | 14,71/s |
 
-Le traitement depuis l’image reçue jusqu’au résultat de comptage prend environ 27,61 ms en continu, hors acquisition et transmission UART. Lors du premier essai mouvement, le chargeur d’images de la NPU attendait une nouvelle inférence après une image ignorée. La variante suivante réarme le chargeur explicitement dans ce cas. Son évaluation sur la carte reste à effectuer.
+Le traitement depuis l’image reçue jusqu’au résultat de comptage prend environ 27,61 ms en continu, hors acquisition et transmission UART. Lors du premier essai mouvement, le chargeur d’images de la NPU attendait une nouvelle inférence après une image ignorée. La variante suivante réarme le chargeur explicitement dans ce cas. Les essais du 8 décembre détaillent la correction qui a permis de reprendre l’acquisition.
 
 ## Validation du comptage et de la puissance
 
@@ -61,3 +63,40 @@ Le traitement depuis l’image reçue jusqu’au résultat de comptage prend env
 - La cible de 5 mW nécessite une mesure électrique du système complet avec une marge compatible avec l’incertitude. La cadence élevée démontrée et l’estimation NPU ne suffisent pas à retenir un profil.
 
 [Aidge PTQ](https://eclipse.dev/aidge/source/Tutorial/ptq.html) · [Nordic PPK2 en mode source](https://docs.nordicsemi.com/r/bundle/ug_ppk2/page/ug/ppk/measure_current_source_meter.html)
+
+## Essais du 8 décembre 2026
+
+### Comptage en RAM
+
+Le modèle INT8 `0x6917` et la calibration de la porte ont été gardés pendant les essais. Sur les profils de mesure, la caméra fournit les images à la Colibry et aucun aperçu n’est envoyé au PC. Le premier appui sur S2 remet les compteurs d’entrée et de sortie à zéro et démarre la session. Le second fige les compteurs et envoie un seul bilan par USB, après la fenêtre de mesure.
+
+Les deux premiers relevés du profil mouvement ont donné 0 entrée et 0 sortie. Le diagnostic a montré 20 images avant S2, puis aucune image reçue pendant l’aller-retour. L’acquisition a repris après avoir réactivé les horloges de la caméra avant de réarmer le chargeur d’entrée sur les images sans inférence. Au premier essai corrigé, la carte a traité 64 images, dont 31 avec une détection de personne, et elle a compté 1 entrée et 1 sortie. La version de mesure corrigée a ensuite renvoyé 1 entrée et 1 sortie sur un autre aller-retour.
+
+Le profil automatique garde la caméra à 2 FPS quand la scène est calme et passe à 5 FPS dès qu’un changement est détecté. Un contrôle périodique maintient la surveillance. Le profil revient à 2 FPS après environ trois secondes sans activité. Lors de l’essai sur carte, il a traité 45 images en surveillance et 109 en suivi, lancé 132 inférences, effectué deux transitions vers 5 FPS et compté 1 entrée et 1 sortie. Le [filtre de mouvement](../src/colibry_motion_gate.h) correspond à la logique utilisée par ce profil. Les passages rapides et les duos restent à tester avec cette cadence automatique.
+
+### Relevés électriques
+
+Les valeurs en mV ont été relevées aux bornes d’un shunt de 10 Ω placé à la place du cavalier J1 de la sonde, avec l’USB comme source d’alimentation. La puissance de la petite carte est calculée en prenant 3,30 V en amont et en retirant la chute du shunt pour estimer sa tension d’entrée. Le courant vaut `V_shunt / R` et la puissance vaut `V_carte × I`.
+
+| Profil et état | Relevé du shunt | Puissance calculée | Comptage observé |
+|---|---:|---:|---|
+| Continu à 5 FPS | 27,0 mV | 8,84 mW | 3 entrées, 3 sorties |
+| Mouvement corrigé, cadence d’acquisition fixe | 24,0 mV | 7,86 mW | 1 entrée, 1 sortie |
+| Veille S2, acquisition et inférences arrêtées | 23,5 mV | 7,70 mW | Hors session |
+| Veille S2, session active | 24,5 mV | 8,02 mW | 1 entrée, 1 sortie |
+| Cadence automatique, surveillance à 2 FPS | 23,6 mV | 7,73 mW | 1 entrée, 1 sortie sur la session complète |
+| Cadence automatique, suivi à 5 FPS | 24,7 mV | 8,09 mW | Même session |
+
+Le nombre de passages diffère entre plusieurs essais. Pour attribuer un gain à un seul changement, rejouer les mêmes passages, pendant la même durée et avec la même alimentation. Relever la tension d’entrée de la carte et répéter la mesure pour confirmer les écarts de l’ordre du millivolt. En scène vide, le relevé à 2 FPS reste proche des 23,5 mV mesurés après l’arrêt de l’acquisition. La cible de 5 mW correspond à environ **15 mV** au shunt dans ce montage. Les valeurs de ce tableau décrivent la carte de développement alimentée par la sonde. L’essai autonome reste à faire.
+
+Le profil expérimental qui coupe les horloges entre les images a démarré en RAM. La liaison USB s’est interrompue avant le retour des compteurs. Le réveil sur le signal de la caméra et le gain électrique restent à vérifier. Le profil automatique 2–5 FPS sans cette veille sert de référence pour la prochaine comparaison.
+
+### Refaire le calcul sous Windows, Linux ou Mac
+
+Le [script de calcul](../scripts/calculer_puissance_colibry.py) utilise uniquement la bibliothèque standard de Python. Pour une mesure simultanée des deux côtés du shunt, exporter un CSV avec les colonnes `temps_s,amont_V,carte_V` et des points décimaux. Le script intègre `V(t) × I(t)` sur la durée de la trace. Utiliser la valeur réelle du shunt et, si nécessaire, le décalage relevé avec les deux pointes au même potentiel.
+
+```bash
+python scripts/calculer_puissance_colibry.py mesure.csv --shunt-ohm 10
+```
+
+Sur Mac et Linux, utiliser `python3` si `python` est absent. Le résultat donne la puissance moyenne, l’énergie, le courant moyen et la tension minimale à l’entrée de la carte. Pour les essais matériels, le SDK et les fichiers de chargement se récupèrent via les [ressources ASYGN](https://asygn.com/colibry-resources/) et le partage privé de l’équipe. Les mesures sur carte décrites ici ont été réalisées sur Mac.
